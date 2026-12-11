@@ -1,1 +1,1 @@
-from prforge.models import Job
+from prforge.models.job import Job
