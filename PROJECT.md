@@ -202,6 +202,66 @@ Accounts (all free): GitHub (test repo + token / GitHub App), Telegram bot (BotF
 
 ---
 
+## 8. Errors and where to import them from
+
+**How to find any error's module:** read the last line of the traceback, e.g. `sqlalchemy.exc.IntegrityError: ...`. Everything before the last dot is the module (`sqlalchemy.exc`), and the last part is the class (`IntegrityError`).
+
+### SQLAlchemy (`from sqlalchemy.exc import ...`)
+| Error | When it happens |
+|---|---|
+| `IntegrityError` | A database rule is broken: duplicate unique value (e.g. `event_id`), missing `NOT NULL` value, bad foreign key |
+| `OperationalError` | Database is down or unreachable, or the password is wrong |
+| `ProgrammingError` | Bad SQL, or a table that doesn't exist (e.g. forgot `alembic upgrade head`) |
+| `NoResultFound` | Asked for exactly one row and got none |
+
+### Others (not database errors)
+| Error | Module | When |
+|---|---|---|
+| `ValidationError` | `pydantic` | Data doesn't match a Pydantic model (e.g. a bad `Task`) |
+| `ValueError`, `KeyError` | built in (no import) | Normal Python errors |
+
+**Rule:** for database rule errors, always use the one from `sqlalchemy.exc`, not Python's built-in ones.
+
+---
+
+## 9. Where to import things from
+
+### Tricks
+1. **Let the IDE do it:** type the name (e.g. `IntegrityError`), then use the **lightbulb / Quick Fix** on the red underline (`Ctrl + .` in VS Code) → "Add import". Check that it picks the right library.
+2. **Copy from the docs' examples:** every docs page (FastAPI, SQLAlchemy, Pydantic) shows the import line at the top of its examples.
+3. **Traceback / error:** the full name, e.g. `sqlalchemy.exc.IntegrityError`, *is* the import path.
+4. **Ask Python:** `uv run python -c "import sqlalchemy.exc; print(dir(sqlalchemy.exc))"` lists what's inside a module.
+5. **Look at your own files:** you've probably imported it before.
+
+### Rule of thumb: what does the thing do?
+| What it is | Module |
+|---|---|
+| Column types, `func`, `create_engine`, `MetaData`, `text` | `sqlalchemy` |
+| Anything about models and sessions: `Mapped`, `mapped_column`, `Session`, `sessionmaker`, `DeclarativeBase`, `relationship` | `sqlalchemy.orm` |
+| Errors | `sqlalchemy.exc` (see section 8) |
+| Postgres-only types (`JSONB`) | `sqlalchemy.dialects.postgresql` |
+| Validation models: `BaseModel`, `Field`, `ConfigDict`, `field_validator`, `ValidationError` | `pydantic` |
+| `.env` settings: `BaseSettings`, `SettingsConfigDict` | `pydantic_settings` |
+| Server parts: `FastAPI`, `Depends`, `Request`, `HTTPException`, `Header`, `BackgroundTasks` | `fastapi` |
+| Type helpers: `Annotated`, `Literal` | `typing` |
+| Dates and times | `datetime` |
+| Our own code | `prforge.<file>`, e.g. `prforge.models`, `prforge.database`, `prforge.schemas.task` |
+
+**Easy to mix up:** anything with **"orm"** (models, sessions) comes from `sqlalchemy.orm`, and everything else database-related comes from `sqlalchemy`.
+
+### Our project's imports (cheat sheet)
+| Name | Import from |
+|---|---|
+| `settings` | `prforge.config` |
+| `Base`, `SessionLocal`, `get_session`, `engine` | `prforge.database` |
+| `Job` | `prforge.models` |
+| `Task`, `GithubReply`, `SlackReply` | `prforge.schemas.task` |
+| `create_job` | `prforge.services.jobs` |
+
+**Note:** `model_dump()` and similar are **methods**: call them on the object (`task.reply_to.model_dump()`), never import them.
+
+---
+
 ## Next project after this
 **RAG document Q&A API:** upload PDFs, ask questions, get streamed answers with page citations
 (FastAPI + Postgres/pgvector + LLM API + background ingestion).
