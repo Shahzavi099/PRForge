@@ -1,9 +1,11 @@
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
 from prforge.models import Job
 from prforge.schemas.task import Task
-from sqlalchemy.orm import Session
-from sqlalchemy.exc import IntegrityError
 
-def create_job( task: Task, session: Session) -> Job | None:
+
+def create_job(task: Task, session: Session) -> Job | None:
     job = Job(
         event_id=task.event_id,
         text=task.text,
@@ -19,5 +21,5 @@ def create_job( task: Task, session: Session) -> Job | None:
         session.commit()
     except IntegrityError:
         session.rollback()
-        return None 
+        return None
     return job

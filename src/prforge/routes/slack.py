@@ -4,8 +4,10 @@ import time
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import TypeAdapter, ValidationError
+
+from prforge.adapters.slack import create_task
 from prforge.config import settings
-from prforge.schemas.slack import SlackPayload, SlackUrlVerification, SlackEventCallback
+from prforge.schemas.slack import SlackEventCallback, SlackPayload, SlackUrlVerification
 
 router = APIRouter()
 
@@ -32,11 +34,14 @@ async def slack_events(request: Request):
 
     # Build "v0:<timestamp>:<body>", sign it with our secret, put "v0=" in front
     base_string = f"v0:{slack_timestamp}:".encode() + body
-    expected_signature = "v0=" + hmac.new(
-        settings.slack_signing_secret.encode(),
-        base_string,
-        hashlib.sha256,
-    ).hexdigest()
+    expected_signature = (
+        "v0="
+        + hmac.new(
+            settings.slack_signing_secret.encode(),
+            base_string,
+            hashlib.sha256,
+        ).hexdigest()
+    )
 
     # Compare safely (same time for any input); no match → 401
     if not hmac.compare_digest(expected_signature, slack_signature):
@@ -53,8 +58,15 @@ async def slack_events(request: Request):
         return {"challenge": payload.challenge}
 
     if isinstance(payload, SlackEventCallback):
-        if payload.event.bot_id or payload.event.user not in settings.allowed_slack_users:
+        if (
+            payload.event.bot_id
+            or payload.event.user not in settings.allowed_slack_users
+        ):
             return {"status": "ok"}
+        task = create_task(payload)
+        if not task:
+            return {"status": "ok"}
+        print(task)
 
     # A real event: just print it for now
     print(f"Received Slack event: {payload}")
