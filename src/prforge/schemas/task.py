@@ -1,17 +1,21 @@
-from pydantic import BaseModel, ConfigDict, Field, field_validator
-from typing import Annotated, Literal
 import re
+from typing import Annotated, Literal
 
-class SlackReply (BaseModel):
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+
+class SlackReply(BaseModel):
     kind: Literal["slack"] = "slack"
     channel: str
     thread_ts: str
 
-class GithubReply (BaseModel):
+
+class GithubReply(BaseModel):
     kind: Literal["github"] = "github"
     issue_number: int
 
-class Task (BaseModel):
+
+class Task(BaseModel):
     text: Annotated[str, Field(min_length=1)]
     provider: Literal["github", "bitbucket"]
     repo: str
@@ -24,9 +28,11 @@ class Task (BaseModel):
     @field_validator("repo")
     @classmethod
     def validate_repo(cls, value: str) -> str:
-            value = value.strip()
-            if not re.fullmatch(r"[A-Za-z0-9._-]+/[A-Za-z0-9._-]+", value):
-                raise ValueError(f"Invalid repository format. Expected 'owner/repo', got '{value}'.")
-            return value
+        value = value.strip()
+        if not re.fullmatch(r"[A-Za-z0-9._-]+/[A-Za-z0-9._-]+", value):
+            raise ValueError(
+                f"Invalid repository format. Expected 'owner/repo', got '{value}'."
+            )
+        return value
 
-    model_config = ConfigDict(extra="forbid",frozen=True)
+    model_config = ConfigDict(extra="forbid", frozen=True)

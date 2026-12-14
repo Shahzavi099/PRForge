@@ -26,3 +26,7 @@ build-backend = "uv_build"
 dev = [
     "ruff>=0.17.6",
 ]
+
+[tool.ruff.lint.per-file-ignores]
+# Imports in __init__.py are there on purpose, for short imports like `from prforge.schemas import Task`
+"__init__.py" = ["F401"]
