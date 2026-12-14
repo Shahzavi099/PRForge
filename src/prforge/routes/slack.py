@@ -1,0 +1,61 @@
+import hashlib
+import hmac
+import time
+
+from fastapi import APIRouter, HTTPException, Request
+from pydantic import TypeAdapter, ValidationError
+from prforge.config import settings
+from prforge.schemas.slack import SlackPayload, SlackUrlVerification, SlackEventCallback
+
+router = APIRouter()
+
+# Made once: turns raw Slack data into the right model (SlackPayload is an alias, so it needs a TypeAdapter)
+SLACK_ADAPTER = TypeAdapter(SlackPayload)
+
+
+@router.post("/webhooks/slack")
+async def slack_events(request: Request):
+    # Read the two headers Slack sends for the signature check
+    slack_timestamp = request.headers.get("X-Slack-Request-Timestamp")
+    slack_signature = request.headers.get("X-Slack-Signature")
+
+    # No headers → not from Slack
+    if not slack_timestamp or not slack_signature:
+        raise HTTPException(status_code=401, detail="Missing Slack headers.")
+
+    # Reject requests older than 5 minutes (stops replays)
+    if abs(time.time() - int(slack_timestamp)) > 60 * 5:
+        raise HTTPException(status_code=401, detail="Request timestamp is too old.")
+
+    # Read the raw bytes (the signature is made from these exact bytes)
+    body = await request.body()
+
+    # Build "v0:<timestamp>:<body>", sign it with our secret, put "v0=" in front
+    base_string = f"v0:{slack_timestamp}:".encode() + body
+    expected_signature = "v0=" + hmac.new(
+        settings.slack_signing_secret.encode(),
+        base_string,
+        hashlib.sha256,
+    ).hexdigest()
+
+    # Compare safely (same time for any input); no match → 401
+    if not hmac.compare_digest(expected_signature, slack_signature):
+        raise HTTPException(status_code=401, detail="Invalid signature.")
+
+    # Turn the JSON bytes into a Slack model; bad data → 400
+    try:
+        payload = SLACK_ADAPTER.validate_json(body)
+    except ValidationError as e:
+        raise HTTPException(status_code=400, detail=e.errors())
+
+    # Slack's one-time URL check: send the challenge back
+    if isinstance(payload, SlackUrlVerification):
+        return {"challenge": payload.challenge}
+
+    if isinstance(payload, SlackEventCallback):
+        if payload.event.bot_id or payload.event.user not in settings.allowed_slack_users:
+            return {"status": "ok"}
+
+    # A real event: just print it for now
+    print(f"Received Slack event: {payload}")
+    return {"status": "ok"}

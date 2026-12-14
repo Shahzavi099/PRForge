@@ -7,5 +7,6 @@ wheels/
 *.egg-info
 .env
 .ruff_cache/
+.vscode/
 # Virtual environments
 .venv
