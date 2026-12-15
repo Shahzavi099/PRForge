@@ -1,13 +1,17 @@
 import hashlib
 import hmac
 import time
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import TypeAdapter, ValidationError
+from sqlalchemy.orm import Session
 
 from prforge.adapters.slack import create_task
 from prforge.config import settings
+from prforge.database import get_session
 from prforge.schemas.slack import SlackEventCallback, SlackPayload, SlackUrlVerification
+from prforge.services.jobs import create_job
 
 router = APIRouter()
 
@@ -16,7 +20,9 @@ SLACK_ADAPTER = TypeAdapter(SlackPayload)
 
 
 @router.post("/webhooks/slack")
-async def slack_events(request: Request):
+async def slack_events(
+    request: Request, session: Annotated[Session, Depends(get_session)]
+):
     # Read the two headers Slack sends for the signature check
     slack_timestamp = request.headers.get("X-Slack-Request-Timestamp")
     slack_signature = request.headers.get("X-Slack-Signature")
@@ -66,8 +72,9 @@ async def slack_events(request: Request):
         task = create_task(payload)
         if not task:
             return {"status": "ok"}
-        print(task)
+        job = create_job(task, session)
+        if not job:
+            return {"status": "ok"}
+        print(job.id)
 
-    # A real event: just print it for now
-    print(f"Received Slack event: {payload}")
     return {"status": "ok"}
