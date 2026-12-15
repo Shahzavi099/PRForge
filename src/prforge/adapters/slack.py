@@ -22,7 +22,7 @@ def create_task(slack_event_payload: SlackEventCallback):
     task = Task(
         text=event_text,
         repo=slack_channel_repo,
-        provider="bitbucket",
+        provider="github",
         source="slack",
         event_id=slack_event_payload.event_id,
         requested_by=slack_event.user,
