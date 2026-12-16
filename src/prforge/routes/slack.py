@@ -13,6 +13,8 @@ from prforge.database import get_session
 from prforge.schemas.slack import SlackEventCallback, SlackPayload, SlackUrlVerification
 from prforge.services.jobs import create_job
 from prforge.services.slack_client import post_slack_reply
+from prforge.task_queue import task_queue
+from prforge.worker import run_job
 
 router = APIRouter()
 
@@ -78,5 +80,8 @@ async def slack_events(
             return {"status": "ok"}
 
         await post_slack_reply(task)
+        task_queue.enqueue(
+            run_job, job.id, job_id=f"prforge-job-{job.id}", job_timeout="30m"
+        )
 
     return {"status": "ok"}
