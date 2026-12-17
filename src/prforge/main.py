@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 
-from prforge.log import setup_logging
+from prforge.config.log import setup_logging
 from prforge.routes.slack import router as slack_router
 
 setup_logging()

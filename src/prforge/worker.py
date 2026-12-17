@@ -1,8 +1,8 @@
 import logging
 from datetime import UTC, datetime
 
+from prforge.config.log import setup_logging
 from prforge.database import SessionLocal
-from prforge.log import setup_logging
 from prforge.models import Job
 
 setup_logging()
