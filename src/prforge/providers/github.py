@@ -8,7 +8,7 @@ def clone_url(repo: str) -> str:
 
 
 def auth_header() -> str:
-    if not settings.githib_token:
+    if not settings.github_token:
         raise ValueError("GITHUB_TOKEN is not set")
 
     raw = f"x-access-token:{settings.github_token}".encode()
