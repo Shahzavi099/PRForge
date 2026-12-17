@@ -1,9 +1,11 @@
 import logging
+import tempfile
 from datetime import UTC, datetime
 
 from prforge.config.log import setup_logging
 from prforge.database import SessionLocal
 from prforge.models import Job
+from prforge.services.git import clone_repo
 
 setup_logging()
 
@@ -21,7 +23,10 @@ def run_job(job_id: int):
 
         # work
         try:
-            logger.info("job done")
+            with tempfile.TemporaryDirectory(prefix=f"prforge-{job_id}-") as folder:
+                work_branch = f"prforge/slack-{job_id}"
+                repo_dir = clone_repo(job.repo, folder, job.branch, work_branch)
+                logger.info("Job %s: repo ready at %s", job_id, repo_dir)
 
             job.status = "succeeded"
             job.finished_at = datetime.now(UTC)

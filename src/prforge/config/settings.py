@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     github_webhook_secret: str | None = None
     allowed_slack_users: list[str] = []
     slack_channel_repositories: dict[str, str] = {}
+    git_author_name: str
+    git_author_email: str
 
     model_config = SettingsConfigDict(env_file=".env")
 

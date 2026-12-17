@@ -34,6 +34,14 @@ async def slack_events(
     if not slack_timestamp or not slack_signature:
         raise HTTPException(status_code=401, detail="Missing Slack headers.")
 
+    # No secret in .env → we can't check the signature, so reject
+    if not settings.slack_signing_secret:
+        raise HTTPException(status_code=401, detail="Slack is not configured.")
+
+    # The timestamp must be a number (a bad header would crash int())
+    if not slack_timestamp.isdigit():
+        raise HTTPException(status_code=401, detail="Invalid Slack timestamp.")
+
     # Reject requests older than 5 minutes (stops replays)
     if abs(time.time() - int(slack_timestamp)) > 60 * 5:
         raise HTTPException(status_code=401, detail="Request timestamp is too old.")

@@ -24,7 +24,7 @@ async def post_slack_reply(task: Task):
             )
             data = response.json()
         except httpx.HTTPError:
-            logger.exception("Slack reply failed %s")
+            logger.exception("Slack reply failed")
             return False
 
         if not data.get("ok"):
