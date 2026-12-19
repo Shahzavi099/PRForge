@@ -44,28 +44,31 @@ def _run(args: list[str], cwd: Path | None = None, auth: bool = False) -> str:
     return result.stdout.strip()
 
 
-def clone_repo(
-    repo: str, folder: str, base_branch: str | None, work_branch: str
-) -> Path:
+def clone_repo(repo: str, folder: str, work_branch: str) -> tuple[Path, str, str]:
     # plain URL, no token in it; login is added by _run(auth=True)
     url = github.clone_url(repo)
 
     repo_dir = Path(folder) / "repo"
 
-    clone_cmd = ["clone", "--depth", "1"]
-
-    if base_branch:
-        clone_cmd += ["--branch", base_branch]
-    clone_cmd += ["--", url, str(repo_dir)]
-    _run(clone_cmd, auth=True)
+    # no --branch: always clone the repo's default branch
+    _run(["clone", "--depth", "1", "--", url, str(repo_dir)], auth=True)
+    base_branch = _run(["branch", "--show-current"], cwd=repo_dir)
+    base = base_branch.replace("/", "-")
+    work_branch = work_branch + "-from-" + base
     _run(["checkout", "-b", work_branch], cwd=repo_dir)
     _run(["config", "user.name", settings.git_author_name], cwd=repo_dir)
     _run(["config", "user.email", settings.git_author_email], cwd=repo_dir)
     logger.info(
         "Cloned %s (base=%s) into %s on %s",
         repo,
-        base_branch or "default",
+        base_branch,
         repo_dir,
         work_branch,
     )
-    return repo_dir
+    return repo_dir, work_branch, base_branch
+
+
+def commit_and_push(repo_dir, branch, message):
+    _run(["add", "-A"], cwd=repo_dir)
+    _run(["commit", "-m", message], cwd=repo_dir)
+    _run(["push", "-u", "origin", branch], cwd=repo_dir, auth=True)

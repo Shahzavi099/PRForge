@@ -5,6 +5,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from prforge.database import Base
+from prforge.enums import JobStatus
 
 
 class Job(Base):
@@ -18,7 +19,9 @@ class Job(Base):
     source: Mapped[str] = mapped_column(String(20))
     requested_by: Mapped[str] = mapped_column(String(255))
     reply_to: Mapped[dict] = mapped_column(JSONB)
-    status: Mapped[str] = mapped_column(String(20), default="queued", index=True)
+    status: Mapped[str] = mapped_column(
+        String(20), default=JobStatus.QUEUED, index=True
+    )
     branch: Mapped[str | None] = mapped_column(String(255))
     pr_url: Mapped[str | None] = mapped_column(String(500))
     engine: Mapped[str | None] = mapped_column(String(20))

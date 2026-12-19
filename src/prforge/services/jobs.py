@@ -1,12 +1,16 @@
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from prforge.enums import JobStatus
 from prforge.models import Job
 from prforge.schemas.task import Task
 
 
-def create_job(task: Task, session: Session) -> Job | None:
+def create_job(
+    task: Task, session: Session, status: JobStatus = JobStatus.QUEUED
+) -> Job | None:
     job = Job(
+        status=status,
         event_id=task.event_id,
         text=task.text,
         provider=task.provider,
