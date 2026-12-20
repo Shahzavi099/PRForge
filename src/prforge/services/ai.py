@@ -26,8 +26,33 @@ def run_agent(repo_dir: Path, task: str, job_id: int) -> str:
     return result
 
 
+# Rules for the coding agent. Works for any task: bug fix, new feature (e.g. a button), docs, refactor.
+AGENT_RULES = """You are working inside a git repository. Do the task below.
+Rules:
+- The task can be a bug fix, a new feature (for example a new button or page), a docs change or a refactor.
+- Do only what the task asks. Keep changes small and focused.
+- Follow the project's existing style, structure and naming.
+- Do NOT run git commit or git push.
+- End with a short summary of what you changed."""
+
+# Rules for the PR text model. The commit type comes from the change, so a feature is not called a "fix".
+PR_TEXT_RULES = """You write the commit message and pull request text for a code change.
+Reply with JSON only, with exactly these keys: commit_message, pr_title, pr_body.
+- commit_message: Conventional Commits style "<type>: <short summary>", all lowercase, max 72 characters.
+  Pick the type from what the diff really does:
+  feat = new feature or new UI (button, page, endpoint)
+  fix = bug fix
+  docs = documentation only
+  style = formatting only, no logic change
+  refactor = code change that adds no feature and fixes no bug
+  test = tests only
+  chore = config, dependencies, build
+- pr_title: the same as commit_message.
+- pr_body: markdown with two sections: "## Summary" (1-2 sentences on what and why) and "## Changes" (a bullet list of files and what changed)."""
+
+
 def _build_prompt(task: str) -> str:
-    return f"Rules: Fix only what the task asks.\nKeep changes small.\nDo NOT run git commit or git push.\nEnd with a short summary of what you changed.\n\nTask: {task}"
+    return f"{AGENT_RULES}\n\nTask: {task}"
 
 
 def _run_opencode(repo_dir: Path, prompt: str, model: str, job_id: int) -> str:
@@ -66,7 +91,7 @@ def write_pr_text(task: str, diff: str, summary: str) -> dict:
         messages = [
             {
                 "role": "system",
-                "content": "You write git commit messages. Reply with JSON only. with keys commit_message, pr_title and pr_body.",
+                "content": PR_TEXT_RULES,
             },
             {
                 "role": "user",
