@@ -5,9 +5,11 @@ from datetime import UTC, datetime
 from prforge.config.log import setup_logging
 from prforge.database import SessionLocal
 from prforge.enums import JobStatus
+from prforge.exceptions import AIError
 from prforge.models import Job
 from prforge.providers.github import open_pull_request
-from prforge.services.git import clone_repo, commit_and_push
+from prforge.services.ai import run_agent, write_pr_text
+from prforge.services.git import clone_repo, commit_and_push, stage_changes
 from prforge.services.slack_client import post_message
 
 setup_logging()
@@ -31,16 +33,21 @@ def run_job(job_id: int):
                 repo_dir, work_branch, base_branch = clone_repo(
                     job.repo, folder, work_branch
                 )
-                (repo_dir / "PRFORGE_TEST.md").write_text(f"{job_id}: {job.text}")
-                commit_and_push(repo_dir, work_branch, f"PRForge: {job.text}")
+                summary = run_agent(repo_dir, job.text, job_id)
+                diff = stage_changes(repo_dir)
+                if not diff:
+                    raise AIError("AI made no changes")
+                job.engine = "opencode"
+                text = write_pr_text(job.text, diff, summary)
+                commit_and_push(repo_dir, work_branch, text.get("commit_message"))
                 job.pr_url = open_pull_request(
                     job.repo,
                     work_branch,
                     base_branch,
-                    f"PRForge: {job.text}",
-                    "Opened by PRForge",
+                    text.get("pr_title"),
+                    text.get("pr_body"),
                 )
-                logger.info("Job %s: repo ready at %s", job_id, repo_dir)
+                logger.info("Job %s: PR opened %s", job_id, job.pr_url)
 
             job.status = JobStatus.COMPLETED
             job.finished_at = datetime.now(UTC)

@@ -69,6 +69,10 @@ def clone_repo(repo: str, folder: str, work_branch: str) -> tuple[Path, str, str
 
 
 def commit_and_push(repo_dir, branch, message):
-    _run(["add", "-A"], cwd=repo_dir)
     _run(["commit", "-m", message], cwd=repo_dir)
     _run(["push", "-u", "origin", branch], cwd=repo_dir, auth=True)
+
+
+def stage_changes(repo_dir) -> str:
+    _run(["add", "-A"], cwd=repo_dir)
+    return _run(["diff", "--cached"], cwd=repo_dir)
