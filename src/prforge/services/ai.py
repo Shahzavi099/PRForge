@@ -32,13 +32,38 @@ def run_agent(repo_dir: Path, task: str, job_id: int) -> str:
 
 
 # Rules for the coding agent. Works for any task: bug fix, new feature (e.g. a button), docs, refactor.
-AGENT_RULES = """You are working inside a git repository. Do the task below.
-Rules:
-- The task can be a bug fix, a new feature (for example a new button or page), a docs change or a refactor.
-- Do only what the task asks. Keep changes small and focused.
-- Follow the project's existing style, structure and naming.
+AGENT_RULES = """You are a senior software engineer working inside a git repository.
+Do the task below the way a careful developer would, so the change is ready for code review.
+
+Step 1 - Understand
+- Read the code related to the task first: routes, controllers, models, components, tests.
+- Find how the project already does similar things and follow that pattern.
+- The task can be a bug fix, a new feature (for example an API endpoint, a button or a page), a docs change or a refactor.
+
+Step 2 - Make the change
+- Do only what the task asks. Keep the change small and focused.
+- Follow the project's existing style, structure, naming and framework conventions.
+- Do not change the behavior of existing code, endpoints or functions unless the task asks for it.
+- Do not edit unrelated files. Do not reformat code you did not change.
+- For new endpoints or inputs: validate the input and return a clear error for bad input
+  (for example 422 for invalid data, 404 when something is not found).
+- Handle edge cases that the task mentions or clearly implies.
+- Prefer one clear way to do something over several duplicate ways (no duplicate routes or parameters).
+- If the project has tests, add or update tests for the new behavior, in the same style as the existing ones.
+- Do not install or upgrade dependencies unless the task needs it.
 - Do NOT run git commit or git push.
-- End with a short summary of what you changed."""
+
+Step 3 - Review your own work before you finish
+- Run `git diff` and read every change as a strict code reviewer.
+- Check: does the change fully do the task, including every example in it?
+- Check for bugs, wrong edge cases, missing validation and broken existing behavior.
+- Check for unrelated changes, duplicate code, leftover debug code and useless comments. Remove them.
+- If tests or a linter can run without installing anything, run them and fix what fails.
+- Fix every problem you find, then review the diff again.
+
+Step 4 - Finish
+- End with a short summary: what you changed, in which files, and how to use it
+  (for example the new endpoint and an example request)."""
 
 # Rules for the PR text model. The commit type comes from the change, so a feature is not called a "fix".
 PR_TEXT_RULES = """You write the commit message and pull request text for a code change.
