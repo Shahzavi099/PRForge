@@ -17,13 +17,18 @@ logger = logging.getLogger(__name__)
 def run_agent(repo_dir: Path, task: str, job_id: int) -> str:
     if not settings.openrouter_api_key:
         raise AIError("Open Router API Key is missing")
+    if not settings.coder_models:
+        raise AIError("CODER_MODELS is empty")
     prompt = _build_prompt(task)
-    try:
-        result = _run_opencode(repo_dir, prompt, settings.coder_model, job_id)
-    except AIError as e:
-        logger.warning("Coder model failed (%s), trying backup", e)
-        result = _run_opencode(repo_dir, prompt, settings.backup_model, job_id)
-    return result
+    last_error = None
+    # Try each model in CODER_MODELS in order; the first one that works wins.
+    for model in settings.coder_models:
+        try:
+            return _run_opencode(repo_dir, prompt, model, job_id)
+        except AIError as e:
+            logger.warning("Coder model %s failed (%s), trying the next one", model, e)
+            last_error = e
+    raise last_error
 
 
 # Rules for the coding agent. Works for any task: bug fix, new feature (e.g. a button), docs, refactor.
@@ -75,6 +80,7 @@ def _run_opencode(repo_dir: Path, prompt: str, model: str, job_id: int) -> str:
             text=True,
             check=True,
             timeout=AI_TIMEOUT,
+            # key only via env, never written into repo_dir
             env={**os.environ, "OPENROUTER_API_KEY": settings.openrouter_api_key},
         )
     except FileNotFoundError:
@@ -98,7 +104,8 @@ def write_pr_text(task: str, diff: str, summary: str) -> dict:
                 "content": f"Task: {task} \nDiff: {diff[:6000]}\nSummary: {summary}",
             },
         ]
-        models = [settings.pr_text_model, settings.backup_small_model]
+        # PR_TEXT_MODELS: OpenRouter tries these in order by itself ("models" list)
+        models = settings.pr_text_models
         try:
             response = client.post(
                 "https://openrouter.ai/api/v1/chat/completions",

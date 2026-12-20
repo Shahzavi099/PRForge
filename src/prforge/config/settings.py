@@ -17,11 +17,20 @@ class Settings(BaseSettings):
     git_author_name: str
     git_author_email: str
     openrouter_api_key: str | None = None
-    coder_model: str = "openrouter/z-ai/glm-5.3:free"
-    pr_text_model: str = "google/gemini-3.5-flash-lite"
-    backup_small_model: str = "google/gemini-2.5-flash-lite"
+    # Coding agent models (run through OpenCode, so they need the "openrouter/" prefix).
+    # Tried in order: the first one that succeeds is used.
+    coder_models: list[str] = [
+        "openrouter/z-ai/glm-5.3:free",
+        "openrouter/openai/gpt-oss-120b",
+        "openrouter/google/gemini-3.5-flash-lite",
+    ]
+    # Models for the commit message and PR text (sent to the OpenRouter API directly,
+    # so no "openrouter/" prefix). OpenRouter tries them in order.
+    pr_text_models: list[str] = [
+        "google/gemini-3.5-flash-lite",
+        "google/gemini-2.5-flash-lite",
+    ]
     small_model: str = "google/gemini-3.5-flash-lite"
-    backup_model: str = "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
 
     model_config = SettingsConfigDict(env_file=".env")
 
