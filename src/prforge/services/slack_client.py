@@ -7,28 +7,58 @@ from prforge.schemas.task import Task
 
 logger = logging.getLogger(__name__)
 
+SLACK_POST_URL = "https://slack.com/api/chat.postMessage"
+SLACK_TIMEOUT = 10  # seconds
 
-async def post_slack_reply(task: Task):
 
-    async with httpx.AsyncClient() as client:
-        data = {
-            "channel": task.reply_to.channel,
-            "thread_ts": task.reply_to.thread_ts,
-            "text": "👀 On it",
-        }
-        try:
+# --- shared helpers (used by the async and the sync sender) ---
+
+
+def _headers() -> dict[str, str]:
+    return {"Authorization": f"Bearer {settings.slack_bot_token}"}
+
+
+def _payload(channel: str, thread_ts: str, text: str) -> dict[str, str]:
+    return {"channel": channel, "thread_ts": thread_ts, "text": text}
+
+
+def _is_ok(response: httpx.Response) -> bool:
+    # Slack answers HTTP 200 even on errors, so the real result is in "ok"
+    try:
+        data = response.json()
+    except ValueError:
+        logger.warning("Slack reply failed: not JSON (HTTP %s)", response.status_code)
+        return False
+    if not data.get("ok"):
+        logger.warning("Slack reply failed: %s", data.get("error"))
+        return False
+    return True
+
+
+# --- senders ---
+
+
+async def post_slack_reply(task: Task, text: str = "👀 On it") -> bool:
+    """Async: for FastAPI routes (async def)."""
+    payload = _payload(task.reply_to.channel, task.reply_to.thread_ts, text)
+    try:
+        async with httpx.AsyncClient(timeout=SLACK_TIMEOUT) as client:
             response = await client.post(
-                "https://slack.com/api/chat.postMessage",
-                headers={"Authorization": "Bearer " + settings.slack_bot_token},
-                json=data,
+                SLACK_POST_URL, headers=_headers(), json=payload
             )
-            data = response.json()
-        except httpx.HTTPError:
-            logger.exception("Slack reply failed")
-            return False
+    except httpx.HTTPError:
+        logger.exception("Slack reply failed")
+        return False
+    return _is_ok(response)
 
-        if not data.get("ok"):
-            logger.warning("Slack reply failed %s", data.get("error"))
-            return False
 
-        return True
+def post_message(channel: str, thread_ts: str, text: str) -> bool:
+    """Sync: for the RQ worker (plain def). Never raises."""
+    payload = _payload(channel, thread_ts, text)
+    try:
+        with httpx.Client(timeout=SLACK_TIMEOUT) as client:
+            response = client.post(SLACK_POST_URL, headers=_headers(), json=payload)
+    except httpx.HTTPError:
+        logger.exception("Slack reply failed")
+        return False
+    return _is_ok(response)
