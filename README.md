@@ -20,6 +20,7 @@ These pull requests were opened by PRForge on a test project (a Laravel notes AP
 
 | Pull request | What the bot did |
 |---|---|
+| [QuickNote #16](https://github.com/Shahzavi099/QuickNote/pull/16) | Added a `/stats` endpoint with a feature test (shown in the video) |
 | [QuickNote #13](https://github.com/Shahzavi099/QuickNote/pull/13) | Added an endpoint to filter notes by creation date |
 | [QuickNote #12](https://github.com/Shahzavi099/QuickNote/pull/12) | Added date filters to the API, with feature tests |
 | [QuickNote #11](https://github.com/Shahzavi099/QuickNote/pull/11) | Removed a stray line from the README |
