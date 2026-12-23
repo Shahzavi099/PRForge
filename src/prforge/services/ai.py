@@ -152,10 +152,11 @@ def write_pr_text(task: str, diff: str, summary: str) -> dict:
                 or not pr_text.get("pr_body")
             ):
                 raise AIError(
-                    "AI couldnt generate the pr title, pr body or commit message"
+                    "AI did not return a commit message, PR title and PR body"
                 )
 
-        except Exception as e:
+        # Any failure here must not lose the finished code change: use static text instead
+        except Exception as e:  # noqa: BLE001
             logger.warning("PR text failed (%s), using static text", e)
             pr_text = {
                 "commit_message": f"PRForge: {task}",

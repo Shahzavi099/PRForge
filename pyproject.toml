@@ -1,7 +1,7 @@
 [project]
 name = "prforge"
 version = "0.1.0"
-description = "Add your description here"
+description = "Slack bot that turns a plain-language task into a GitHub pull request using an AI coding agent"
 readme = "README.md"
 authors = [
     { name = "Shahzavi Aslam", email = "shahzavi@hyperzod.com" }
@@ -17,15 +17,13 @@ dependencies = [
     "sqlalchemy>=2.1.10",
 ]
 
-[project.scripts]
-prforge = "prforge:main"
-
 [build-system]
 requires = ["uv_build>=0.13.13,<0.14.0"]
 build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "rq-dashboard>=0.9.1",
     "ruff>=0.17.6",
 ]
 

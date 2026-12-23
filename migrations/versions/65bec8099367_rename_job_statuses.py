@@ -5,17 +5,17 @@ Revises: 96585af640dd
 Create Date: 2026-12-18 14:00:15.830066
 
 """
-from typing import Sequence, Union
 
-from alembic import op
+from collections.abc import Sequence
+
 import sqlalchemy as sa
-
+from alembic import op
 
 # revision identifiers, used by Alembic.
-revision: str = '65bec8099367'
-down_revision: Union[str, Sequence[str], None] = '96585af640dd'
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+revision: str = "65bec8099367"
+down_revision: str | Sequence[str] | None = "96585af640dd"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 # old value → new value (see prforge/enums.py JobStatus).
