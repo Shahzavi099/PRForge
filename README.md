@@ -1,5 +1,7 @@
 # PRForge
 
+[![CI](https://github.com/Shahzavi099/PRForge/actions/workflows/ci.yml/badge.svg)](https://github.com/Shahzavi099/PRForge/actions/workflows/ci.yml)
+
 **Mention a bot in Slack, get a GitHub pull request back.**
 
 PRForge turns a plain-language task into a code change. It clones the repository, runs an AI coding agent on a new branch, pushes the result and opens a pull request. A human always reviews and merges.
@@ -92,6 +94,14 @@ Check the API at `http://localhost:8000/health`. Interactive API docs are at `ht
 
 The GitHub token needs read and write access to **Contents** and **Pull requests** on the target repository.
 
+## Tests
+
+```bash
+uv run pytest
+```
+
+Slack, GitHub and the AI models are replaced with fakes, so no real keys are needed. The duplicate-event test needs PostgreSQL and is skipped unless `TEST_DATABASE_URL` points to a test database. GitHub Actions runs every test, plus the linter, on each push to `master` and on pull requests.
+
 ## Project structure
 
 ```
@@ -107,6 +117,7 @@ src/prforge/
 ├── task_queue.py    Redis queue
 └── worker.py        Runs a job from clone to pull request
 migrations/          Alembic migrations
+tests/               Automated tests
 ```
 
 ## Status and next steps
@@ -115,7 +126,6 @@ The full flow from Slack message to pull request works for one Slack workspace. 
 
 Next:
 
-- [ ] Automated tests and CI
 - [ ] Docker Compose setup and deployment
 - [ ] Run each job in its own container. The agent currently runs directly on the worker machine, so use it only with trusted users and repositories.
 - [ ] Support more Slack workspaces

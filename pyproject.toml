@@ -23,9 +23,13 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "pytest>=9.2.0",
     "rq-dashboard>=0.9.1",
     "ruff>=0.17.6",
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
 
 [tool.ruff.lint.per-file-ignores]
 # Imports in __init__.py are there on purpose, for short imports like `from prforge.schemas import Task`
