@@ -10,6 +10,12 @@ PRForge turns a plain-language task into a code change. It clones the repository
 
 ## See it working
 
+
+https://github.com/user-attachments/assets/e1041538-26b9-4f43-8c31-763c54f15ed3
+
+
+
+
 These pull requests were opened by PRForge on a test project (a Laravel notes API):
 
 | Pull request | What the bot did |
