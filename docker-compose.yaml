@@ -1,0 +1,47 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: prforge
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-prforge}
+      POSTGRES_DB: prforge
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U prforge"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7
+    restart: unless-stopped
+
+  api:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://prforge:${POSTGRES_PASSWORD:-prforge}@postgres:5432/prforge
+      REDIS_URL: redis://redis:6379/2
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_started }
+    restart: unless-stopped
+  worker:
+    build: .
+    command: rq worker -c prforge.config.rq
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://prforge:${POSTGRES_PASSWORD:-prforge}@postgres:5432/prforge
+      REDIS_URL: redis://redis:6379/2
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_started }
+    restart: unless-stopped
+
+volumes:
+  pgdata:
