@@ -4,3 +4,7 @@ class GitError(Exception):
 
 class AIError(Exception):
     pass
+
+
+class SlackError(Exception):
+    pass

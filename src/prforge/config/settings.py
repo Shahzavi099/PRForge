@@ -2,6 +2,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
+    app_base_url: str = "http://localhost:8000"
+    session_secret: str | None = None
     database_url: str
     redis_url: str
     slack_bot_token: str | None = None
@@ -31,6 +33,11 @@ class Settings(BaseSettings):
         "google/gemini-2.5-flash-lite",
     ]
     small_model: str = "google/gemini-3.5-flash-lite"
+
+    token_encryption_key: str | None = None
+
+    slack_client_id: str | None = None
+    slack_client_secret: str | None = None
 
     model_config = SettingsConfigDict(env_file=".env")
 
