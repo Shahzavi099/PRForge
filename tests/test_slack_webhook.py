@@ -57,8 +57,10 @@ def fakes(monkeypatch):
         queue=Mock(),
     )
     monkeypatch.setattr(slack_route, "create_job", fakes.create_job)
-    monkeypatch.setattr(slack_route, "post_slack_reply", fakes.reply)
+    monkeypatch.setattr(slack_route, "post_message_async", fakes.reply, raising=False)
     monkeypatch.setattr(slack_route, "task_queue", fakes.queue)
+    # No saved workspace: these tests use the settings from .env
+    monkeypatch.setattr(slack_route, "find_workspace", lambda *_: None, raising=False)
     return fakes
 
 

@@ -12,7 +12,8 @@ from prforge.config import settings
 from prforge.database import get_session
 from prforge.schemas.slack import SlackEventCallback, SlackPayload, SlackUrlVerification
 from prforge.services.jobs import create_job
-from prforge.services.slack_client import post_slack_reply
+from prforge.services.slack_client import post_message_async
+from prforge.services.workspaces import check_access, find_workspace, get_bot_token
 from prforge.task_queue import task_queue
 from prforge.worker import run_job
 
@@ -75,19 +76,47 @@ async def slack_events(
         return {"challenge": payload.challenge}
 
     if isinstance(payload, SlackEventCallback):
-        if (
-            payload.event.bot_id
-            or payload.event.user not in settings.allowed_slack_users
-        ):
+        if payload.event.bot_id:
             return {"status": "ok"}
-        task = create_task(payload)
+        workspace = find_workspace(session, payload.team_id)
+        token = None
+        if workspace:
+            token = get_bot_token(workspace)
+            if not token:
+                return {"status": "ok"}
+            access = check_access(
+                session, workspace, payload.event.channel, payload.event.user
+            )
+            if access.problem:
+                await post_message_async(
+                    channel=payload.event.channel,
+                    thread_ts=payload.event.thread_ts
+                    if payload.event.thread_ts
+                    else payload.event.ts,
+                    text=f"❌ {access.problem}",
+                    token=token,
+                )
+                return {"status": "ok"}
+            task = create_task(
+                payload, access.repo, payload.team_id, access.installation_id
+            )
+        else:
+            if payload.event.user not in settings.allowed_slack_users:
+                return {"status": "ok"}
+            repo = settings.slack_channel_repositories.get(payload.event.channel)
+            task = create_task(payload, repo)
         if not task:
             return {"status": "ok"}
         job = create_job(task, session)
         if not job:
             return {"status": "ok"}
 
-        await post_slack_reply(task)
+        await post_message_async(
+            channel=task.reply_to.channel,
+            thread_ts=task.reply_to.thread_ts,
+            text="👀 On it",
+            token=token,
+        )
         task_queue.enqueue(
             run_job, job.id, job_id=f"prforge-job-{job.id}", job_timeout="30m"
         )

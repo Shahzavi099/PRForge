@@ -35,22 +35,23 @@ def task_for(repo):
 
 
 def test_slack_message_becomes_a_task():
-    task = create_task(slack_event())
+    task = create_task(slack_event(), "owner/repo")
     assert task.text == "fix the bug"  # the mention is removed
-    assert task.repo == "owner/repo"  # the repo comes from the channel
+    assert task.repo == "owner/repo"  # chosen by the route
     assert task.reply_to.thread_ts == "100.1"
 
 
 def test_reply_stays_in_an_existing_thread():
-    assert create_task(slack_event(thread_ts="50.5")).reply_to.thread_ts == "50.5"
+    task = create_task(slack_event(thread_ts="50.5"), "owner/repo")
+    assert task.reply_to.thread_ts == "50.5"
 
 
 def test_mention_without_text_is_ignored():
-    assert create_task(slack_event(text="<@UBOT>  ")) is None
+    assert create_task(slack_event(text="<@UBOT>  "), "owner/repo") is None
 
 
 def test_channel_without_a_repo_is_ignored():
-    assert create_task(slack_event(channel="C_UNKNOWN")) is None
+    assert create_task(slack_event(channel="C_UNKNOWN"), None) is None
 
 
 @pytest.mark.parametrize("repo", ["owner/repo", "my-org/my.repo_1", " owner/repo "])

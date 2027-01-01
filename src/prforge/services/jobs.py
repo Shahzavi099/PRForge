@@ -13,6 +13,8 @@ def create_job(
         status=status,
         event_id=task.event_id,
         text=task.text,
+        team_id=task.team_id,
+        github_installation_id=task.github_installation_id,
         provider=task.provider,
         repo=task.repo,
         branch=task.branch,

@@ -1,17 +1,20 @@
 import re
 
-from prforge.config import settings
 from prforge.schemas.slack import SlackEventCallback
 from prforge.schemas.task import SlackReply, Task
 
 
-def create_task(slack_event_payload: SlackEventCallback):
+def create_task(
+    slack_event_payload: SlackEventCallback,
+    repo: str | None,
+    team_id: str | None = None,
+    github_installation_id: int | None = None,
+) -> Task | None:
     slack_event = slack_event_payload.event
-    slack_channel_repo = settings.slack_channel_repositories.get(slack_event.channel)
     event_text = re.sub(r"<@[A-Z0-9]+>", "", slack_event.text).strip()
     if not event_text:
         return None
-    if not slack_channel_repo:
+    if not repo:
         return None
 
     slack_reply = SlackReply(
@@ -20,8 +23,10 @@ def create_task(slack_event_payload: SlackEventCallback):
     )
 
     task = Task(
+        team_id=team_id,
+        github_installation_id=github_installation_id,
         text=event_text,
-        repo=slack_channel_repo,
+        repo=repo,
         provider="github",
         source="slack",
         event_id=slack_event_payload.event_id,

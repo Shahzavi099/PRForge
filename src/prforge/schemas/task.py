@@ -24,6 +24,8 @@ class Task(BaseModel):
     event_id: Annotated[str, Field(min_length=1)]
     requested_by: str
     branch: str | None = None
+    team_id: str | None = None
+    github_installation_id: int | None = None
 
     @field_validator("repo")
     @classmethod
