@@ -11,15 +11,19 @@ RUN npm install -g opencode-ai@1.19.6
 COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /uvx /bin/
 WORKDIR /app
 
+ENV UV_COMPILE_BYTECODE=1
+ENV UV_PYTHON_DOWNLOADS=0
+ENV PYTHONUNBUFFERED=1
+
 COPY pyproject.toml uv.lock ./
 
-RUN uv sync --frozen --no-dev --no-install-project
+RUN uv sync --locked --no-dev --no-install-project
 
 COPY README.md alembic.ini ./
 COPY migrations ./migrations
 COPY src ./src
 
-RUN uv sync --frozen --no-dev
+RUN uv sync --locked --no-dev
 
 ENV PATH="/app/.venv/bin:$PATH"
 

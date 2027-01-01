@@ -6,7 +6,7 @@
 
 PRForge turns a plain-language task into a code change. It clones the repository, runs an AI coding agent on a new branch, pushes the result and opens a pull request. A human always reviews and merges.
 
-`Python 3.12` · `FastAPI` · `PostgreSQL` · `SQLAlchemy` · `Redis + RQ` · `OpenCode` · `OpenRouter` · `Slack and GitHub APIs`
+`Python 3.12` · `FastAPI` · `PostgreSQL` · `SQLAlchemy` · `Redis + RQ` · `Docker` · `OpenCode` · `OpenRouter` · `Slack and GitHub APIs`
 
 ## See it working
 
@@ -45,7 +45,7 @@ flowchart LR
 
 1. Someone writes `@PRForge add an endpoint to filter notes by date` in a Slack channel.
 2. The API verifies the request, saves a job, replies "👀 On it" in the thread and queues the work.
-3. A background worker clones the repository linked to that channel and creates a branch such as `prforge/slack-46-from-main`.
+3. A background worker clones the repository linked to that channel and creates a branch such as `prforge/slack-46-a3f9c1-from-main`.
 4. [OpenCode](https://opencode.ai) reads the code, makes the change and reviews its own diff.
 5. A second, cheaper model writes the commit message and pull request text from the diff.
 6. The worker pushes the branch, opens the pull request and posts the link in the Slack thread. If something fails, it posts the reason instead.
@@ -56,6 +56,8 @@ flowchart LR
 - **Duplicate events are ignored.** Slack can send the same event more than once. A unique constraint on `event_id` in PostgreSQL makes sure only one job is created.
 - **Slack details stay at the edge.** An adapter turns a Slack message into a common `Task` model, so another source can be added with its own adapter.
 - **Fallback models.** If one coding model fails or times out, the next one in the list is tried. If the text model fails, the pull request is still opened with simple text.
+- **One image, two containers.** The API and the worker run from the same Docker image with different commands, so they always have the same code and packages.
+- **No open database connection during AI work.** The worker saves the job, closes its session and opens a new one for the result, because a hosted database can close a connection that stays idle for minutes.
 
 ## Security
 
@@ -63,8 +65,32 @@ flowchart LR
 - Only Slack users on an allowlist can start a job, and each channel is linked to one repository.
 - The bot pushes to its own `prforge/*` branch and never merges.
 - The GitHub token is passed to Git for single commands. It is not saved in the cloned repository, and it is removed from Git error messages.
+- The worker starts the AI agent with only the OpenRouter key in its environment, not the GitHub, Slack or database secrets.
+- The API and worker containers run as a non-root user, and secrets are not stored in the image.
 
-## Run it locally
+## Run with Docker
+
+**You need:** Docker with Compose, a Slack app, a GitHub token and an [OpenRouter](https://openrouter.ai) API key. Git, Node.js and OpenCode are already in the image.
+
+```bash
+git clone https://github.com/Shahzavi099/PRForge.git
+cd PRForge
+
+cp .env.example .env                                  # then fill in your values
+docker compose up -d --build                          # PostgreSQL, Redis, API and worker
+docker compose run --rm api alembic upgrade head      # create the tables
+curl http://localhost:8000/health
+```
+
+Compose sets `DATABASE_URL` and `REDIS_URL` for the containers, so you can leave those two as they are. Follow a job with `docker compose logs -f worker`, then [connect Slack](#connect-slack).
+
+`docker-compose.prod.yaml` holds the production differences: Caddy with automatic HTTPS, a Redis password and a hosted PostgreSQL database. It needs `DOMAIN`, `REDIS_PASSWORD` and `DATABASE_URL` in `.env`:
+
+```bash
+docker compose -f docker-compose.yaml -f docker-compose.prod.yaml up -d --build
+```
+
+## Run without Docker
 
 **You need:** Python 3.12+, [uv](https://docs.astral.sh/uv/), PostgreSQL, Redis, Git, Node.js (for OpenCode), a Slack app, a GitHub token and an [OpenRouter](https://openrouter.ai) API key.
 
@@ -129,11 +155,12 @@ tests/               Automated tests
 
 ## Status and next steps
 
-The full flow from Slack message to pull request works for one Slack workspace. It currently runs locally and is not deployed.
+The full flow from Slack message to pull request works for one Slack workspace. The production Docker setup is tested locally, and deployment to a server is next.
 
 Next:
 
-- [ ] Docker Compose setup and deployment
-- [ ] Run each job in its own container. The agent currently runs directly on the worker machine, so use it only with trusted users and repositories.
+- [x] Docker Compose setup for development and production
+- [ ] Deploy to a server
+- [ ] Run each job in its own container. The agent currently runs inside the worker container, so use it only with trusted users and repositories.
 - [ ] Support more Slack workspaces
 - [ ] Take tasks from GitHub issues

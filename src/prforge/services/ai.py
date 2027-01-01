@@ -106,7 +106,11 @@ def _run_opencode(repo_dir: Path, prompt: str, model: str, job_id: int) -> str:
             check=True,
             timeout=AI_TIMEOUT,
             # key only via env, never written into repo_dir
-            env={**os.environ, "OPENROUTER_API_KEY": settings.openrouter_api_key},
+            env={
+                "PATH": os.environ["PATH"],
+                "HOME": os.environ["HOME"],
+                "OPENROUTER_API_KEY": settings.openrouter_api_key,
+            },
         )
     except FileNotFoundError:
         raise AIError("opencode not installed / not in PATH") from None
